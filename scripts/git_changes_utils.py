@@ -402,7 +402,7 @@ def get_changed_files(
         for ref in ref_heads_only
     ]
     hashes = [ref.local_sha1 for ref in ref_heads_only]
-    remote_branches = []
+    remote_branches: List[Optional[str]] = []
     for ref in ref_heads_only:
         if not ref.remote_ref:
             remote_branches.append(None)
