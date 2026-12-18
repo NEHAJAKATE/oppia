@@ -394,14 +394,33 @@ def get_changed_files(
         for ref in ref_list
         if (ref.local_ref.startswith('refs/heads/') or ref.local_ref == 'HEAD')
     ]
-    # Get branch name from e.g. local_ref='refs/heads/lint_hook'.
-    branches = [ref.local_ref.split('/')[-1] for ref in ref_heads_only]
-    hashes = [ref.local_sha1 for ref in ref_heads_only]
-    remote_branches = [
-        '%s/%s' % (remote, ref.remote_ref.split('/')[-1])
+    # Get branch name from e.g. local_ref='refs/heads/fix/issue-123'.
+    branches = [
+        ref.local_ref.removeprefix('refs/heads/')
+        if ref.local_ref.startswith('refs/heads/')
+        else ref.local_ref
         for ref in ref_heads_only
-        if ref.remote_ref
     ]
+    hashes = [ref.local_sha1 for ref in ref_heads_only]
+    remote_branches = []
+    for ref in ref_heads_only:
+        if not ref.remote_ref:
+            remote_branches.append(None)
+        elif ref.remote_ref.startswith('refs/heads/'):
+            remote_branches.append(
+                '%s/%s'
+                % (
+                    remote,
+                    ref.remote_ref.removeprefix('refs/heads/'),
+                )
+            )
+        elif ref.remote_ref.startswith('refs/remotes/'):
+            remote_ref_parts = ref.remote_ref.split('/', 3)
+            remote_branches.append('%s/%s' % (remote, remote_ref_parts[3]))
+        else:
+            remote_branches.append(
+                '%s/%s' % (remote, ref.remote_ref.split('/')[-1])
+            )
     collected_files = {}
     # Git allows that multiple branches get pushed simultaneously with the "all"
     # flag. Therefore we need to loop over the ref_list provided.

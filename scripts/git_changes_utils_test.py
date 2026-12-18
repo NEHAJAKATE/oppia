@@ -861,6 +861,58 @@ class GitChangesUtilsTests(test_utils.GenericTestBase):
                 {'branch-1': (['A:file1', 'M:file2'], ['file1', 'file2'])},
             )
 
+    def test_get_changed_files_preserves_slash_in_branch_names(self) -> None:
+        def mock_compare_to_remote(
+            unused_remote: str,
+            unused_local_branch: str,
+            unused_remote_branch: str,
+        ) -> List[str]:
+            return ['A:file1']
+
+        def mock_extract_acmrt_files_from_diff(
+            unused_file_diffs: List[git_changes_utils.FileDiff],
+        ) -> List[str]:
+            return ['file1']
+
+        compare_to_remote_swap = self.swap_with_checks(
+            git_changes_utils,
+            'compare_to_remote',
+            mock_compare_to_remote,
+            expected_args=[
+                (
+                    'origin',
+                    'fix/26860-export-account',
+                    'origin/fix/26860-export-account',
+                )
+            ],
+        )
+        extract_files_swap = self.swap(
+            git_changes_utils,
+            'extract_acmrt_files_from_diff',
+            mock_extract_acmrt_files_from_diff,
+        )
+
+        with compare_to_remote_swap, extract_files_swap:
+            self.assertEqual(
+                git_changes_utils.get_changed_files(
+                    [
+                        git_changes_utils.GitRef(
+                            local_ref='refs/heads/fix/26860-export-account',
+                            local_sha1='sha1',
+                            remote_ref='refs/heads/fix/26860-export-account',
+                            remote_sha1='rsha1',
+                        )
+                    ],
+                    'origin',
+                ),
+                {
+                    'fix/26860-export-account': (
+                        ['A:file1'],
+                        ['file1'],
+                    )
+                },
+            )
+
     def test_get_changed_files_with_no_remote_branch(self) -> None:
         def mock_get_branch() -> str:
             return 'branch-1'
